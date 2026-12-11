@@ -1,0 +1,9 @@
+{
+  "appId": "com.connectes.social",
+  "appName": "Connectés",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
