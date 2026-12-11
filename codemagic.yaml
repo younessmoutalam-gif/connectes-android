@@ -1,0 +1,44 @@
+
+workflows:
+  android-release:
+    name: Connectes Official APK
+    max_build_duration: 60
+    instance_type: linux_x2
+
+    environment:
+      vars:
+        PACKAGE_NAME: "com.connectes.social"
+      java: 17
+
+    scripts:
+      - name: Install dependencies
+        script: npm install
+
+      - name: Prepare application files
+        script: |
+          mkdir -p www
+          cp index.html app.js config.js styles.css manifest.webmanifest sw.js icon-192.png icon-512.png icon.svg www/
+
+      - name: Add Android platform
+        script: npx cap add android
+
+      - name: Sync Android
+        script: npx cap sync android
+
+      - name: Decode signing key
+        script: |
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/connectes-release.keystore
+          test -s android/connectes-release.keystore
+
+      - name: Build signed APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="$CM_BUILD_DIR/android/connectes-release.keystore" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=connectes \
+            -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+
+    artifacts:
+      - android/app/build/outputs/apk/release/app-release.apk
