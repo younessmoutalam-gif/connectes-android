@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#1769e0">
   <meta name="description" content="Connectés — partagez, découvrez et restez connectés.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="assets/icon-192.png" type="image/png">
-  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="assets/icon-192.png">
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="stylesheet" href="styles.css">
   <title>Connectés</title>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><img src="assets/icon.svg" alt="" width="38" height="38"><span>Connectés</span></div>
+    <div class="brand"><img src="icon.svg" alt="" width="38" height="38"><span>Connectés</span></div>
     <div class="top-actions">
       <select id="language" aria-label="Language">
         <option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option>
@@ -24,7 +24,7 @@
 
   <main>
     <section id="authView" class="auth card">
-      <div class="auth-brand"><img src="assets/icon.svg" alt="" width="64" height="64"></div>
+      <div class="auth-brand"><img src="icon.svg" alt="" width="64" height="64"></div>
       <h1>Connectés</h1>
       <p data-i18n="welcome">مرحباً بك في عالم التواصل.</p>
       <div class="tabs">
@@ -166,6 +166,8 @@
     <div id="toast" class="toast" role="status"></div>
   </main>
   <footer>Connectés · <span data-i18n="footer">تواصل باحترام وأمان</span></footer>
+
+  <script type="module">try{const mod=await import("https://esm.sh/@capacitor/share@6.0.2");window.ConnectesShare=mod.Share;}catch(error){console.warn("Native share plugin unavailable:",error);}</script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
