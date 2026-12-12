@@ -77,6 +77,17 @@
     if(error){if(error.code==="23505")return toast("المنشور مخفي بالفعل");return toast("تعذر إخفاء المنشور: "+error.message);}
     toast("تم إخفاء المنشور من صفحتك فقط");await loadFeed();
   }
+  async function registerPostViews(posts){
+    const ids=(posts||[]).filter(p=>p.owner_id!==user.id).map(p=>p.id);
+    if(!ids.length)return {};
+    const entries=ids.map(post_id=>({post_id,user_id:user.id}));
+    const {error:insertError}=await supabase.from("post_views").upsert(entries,{onConflict:"post_id,user_id",ignoreDuplicates:true});
+    if(insertError){console.warn("View tracking:",insertError.message);return {};}
+    const {data,error}=await supabase.from("post_views").select("post_id").in("post_id",ids);
+    if(error){console.warn("View counts:",error.message);return {};}
+    const counts={};(data||[]).forEach(v=>{counts[v.post_id]=(counts[v.post_id]||0)+1;});
+    return counts;
+  }
   async function loadFeed(targetId="feed",ownerId=null){
     const feed=$(targetId);if(!feed)return;feed.innerHTML=`<p class="muted">${tr("loading")}</p>`;
     let query=supabase.from("posts").select("id,owner_id,body,photo_url,created_at").order("created_at",{ascending:false}).limit(50);
@@ -89,6 +100,7 @@
       else console.warn("Hidden posts:",hiddenError.message);
     }
     if(!rows.length){feed.innerHTML=`<div class="card muted">${tr("noPosts")}</div>`;return;}
+    const viewCounts=await registerPostViews(rows);
     const ids=[...new Set(rows.map(p=>p.owner_id))];
     const [{data:profiles},{data:likes},{data:comments}]=await Promise.all([
       supabase.from("profiles").select("id,display_name,avatar_url").in("id",ids),
@@ -105,7 +117,7 @@
       const own=p.owner_id===user.id;
       const adminDelete=isAdmin&&!own?`<button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}" data-admin-delete="1">حذف للجميع · مسؤول</button>`:"";
       const hideButton=targetId==="feed"&&!own?`<button data-hide-post="${p.id}">إخفاء من صفحتي</button>`:"";
-      article.innerHTML=`<div class="post-head"><div class="post-author-wrap"><img class="post-author-avatar" src="${esc(authorAvatar)}" alt=""><div class="post-author" data-profile="${p.owner_id}">${esc(author.display_name||"Connectés")}</div></div><div class="post-date">${p.created_at?new Date(p.created_at).toLocaleString():""}</div></div><div class="post-body">${esc(p.body||"")}</div>${media}<div class="post-actions"><button class="${liked?"liked":""}" data-like="${p.id}">${liked?"♥":"♡"} ${tr("like")} · <b>${lmap[p.id]||0}</b></button><button data-share="${p.id}" data-share-body="${esc(p.body||"")}" data-share-media="${esc(p.photo_url||"")}">↗ ${tr("share")}</button>${own?`<button data-edit-post="${p.id}" data-body="${esc(p.body||"")}">تعديل</button><button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}">حذف</button>`:`<button data-message-author="${p.owner_id}">✉ ${tr("messages")}</button>`}${hideButton}${adminDelete}<span class="muted">${tr("comment")} · ${cmap[p.id]||0}</span></div><div class="comments" id="comments-${p.id}"></div><form class="inline-form comment-form" data-post="${p.id}"><input name="body" maxlength="1000" placeholder="${tr("comment")}..." required><button class="quiet" type="submit">${tr("comment")}</button></form>`;
+      article.innerHTML=`<div class="post-head"><div class="post-author-wrap"><img class="post-author-avatar" src="${esc(authorAvatar)}" alt=""><div class="post-author" data-profile="${p.owner_id}">${esc(author.display_name||"Connectés")}</div></div><div class="post-date">${p.created_at?new Date(p.created_at).toLocaleString():""}</div></div><div class="post-body">${esc(p.body||"")}</div>${media}<div class="post-actions"><button class="${liked?"liked":""}" data-like="${p.id}">${liked?"♥":"♡"} ${tr("like")} · <b>${lmap[p.id]||0}</b></button><button data-share="${p.id}" data-share-body="${esc(p.body||"")}" data-share-media="${esc(p.photo_url||"")}">↗ ${tr("share")}</button>${own?`<button data-edit-post="${p.id}" data-body="${esc(p.body||"")}">تعديل</button><button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}">حذف</button>`:`<button data-message-author="${p.owner_id}">✉ ${tr("messages")}</button>`}${hideButton}${adminDelete}<span class="muted">مشاهدة · ${viewCounts[p.id]||0}</span><span class="muted">${tr("comment")} · ${cmap[p.id]||0}</span></div><div class="comments" id="comments-${p.id}"></div><form class="inline-form comment-form" data-post="${p.id}"><input name="body" maxlength="1000" placeholder="${tr("comment")}..." required><button class="quiet" type="submit">${tr("comment")}</button></form>`;
       feed.appendChild(article);loadComments(p.id);
     }
   }
@@ -200,9 +212,9 @@
     const box=$("videoFeed");box.innerHTML=`<p class="muted">${tr("loading")}</p>`;
     const {data,error}=await supabase.from("posts").select("id,owner_id,body,photo_url,created_at").not("photo_url","is",null).order("created_at",{ascending:false}).limit(50);
     if(error){box.textContent=error.message;return;}
-    const videos=(data||[]).filter(p=>mediaKind(p.photo_url)==="video");if(!videos.length){box.innerHTML=`<p class="muted">${tr("noVideos")}</p>`;return;}
+    const videos=(data||[]).filter(p=>mediaKind(p.photo_url)==="video");if(!videos.length){box.innerHTML=`<p class="muted">${tr("noVideos")}</p>`;return;}const viewCounts=await registerPostViews(videos);
     const ids=[...new Set(videos.map(p=>p.owner_id))];const {data:profiles}=await supabase.from("profiles").select("id,display_name,avatar_url").in("id",ids);const pmap=Object.fromEntries((profiles||[]).map(x=>[x.id,x]));box.innerHTML="";
-    for(const p of videos){const url=await resolveMedia(p.photo_url);if(!url)continue;const author=pmap[p.owner_id]||{};const av=author.avatar_url?(await resolveMedia(author.avatar_url)||avatarUrl(null)):avatarUrl(null);const card=document.createElement("div");card.className="video-card";card.innerHTML=`<div class="post-author-wrap"><img class="post-author-avatar" src="${esc(av)}" alt=""><b class="post-author" data-profile="${p.owner_id}">${esc(author.display_name||"Connectés")}</b><small class="post-date">${p.created_at?new Date(p.created_at).toLocaleString():""}</small></div><p>${esc(p.body||"")}</p><video class="post-media" src="${esc(url)}" controls playsinline preload="metadata"></video><div class="video-controls"><button data-seek="-10">↶ 10s</button><button data-seek="10">10s ↷</button><button data-fullscreen>⛶ ملء الشاشة</button><button data-share="${p.id}" data-share-body="${esc(p.body||"")}" data-share-media="${esc(p.photo_url||"")}">↗ ${tr("share")}</button>${p.owner_id===user.id?`<button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}">حذف الفيديو</button>`:""}${isAdmin&&p.owner_id!==user.id?`<button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}" data-admin-delete="1">حذف للجميع · مسؤول</button>`:""}</div>`;box.appendChild(card);}
+    for(const p of videos){const url=await resolveMedia(p.photo_url);if(!url)continue;const author=pmap[p.owner_id]||{};const av=author.avatar_url?(await resolveMedia(author.avatar_url)||avatarUrl(null)):avatarUrl(null);const card=document.createElement("div");card.className="video-card";card.innerHTML=`<div class="post-author-wrap"><img class="post-author-avatar" src="${esc(av)}" alt=""><b class="post-author" data-profile="${p.owner_id}">${esc(author.display_name||"Connectés")}</b><small class="post-date">${p.created_at?new Date(p.created_at).toLocaleString():""}</small></div><p>${esc(p.body||"")}</p><video class="post-media" src="${esc(url)}" controls playsinline preload="metadata"></video><div class="video-controls"><small class="muted">مشاهدة · ${viewCounts[p.id]||0}</small><button data-seek="-10">↶ 10s</button><button data-seek="10">10s ↷</button><button data-fullscreen>⛶ ملء الشاشة</button><button data-share="${p.id}" data-share-body="${esc(p.body||"")}" data-share-media="${esc(p.photo_url||"")}">↗ ${tr("share")}</button>${p.owner_id===user.id?`<button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}">حذف الفيديو</button>`:""}${isAdmin&&p.owner_id!==user.id?`<button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}" data-admin-delete="1">حذف للجميع · مسؤول</button>`:""}</div>`;box.appendChild(card);}
   }
   async function loadMyStats(){
     if(!user)return;const [{count:followers},{count:following}]=await Promise.all([
