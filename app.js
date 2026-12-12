@@ -7,7 +7,7 @@
     en:{welcome:"Welcome to your community.",signIn:"Sign in",signUp:"Create account",email:"Email",password:"Password",logout:"Log out",yourCircle:"Your circle, today.",littleMoments:"Moments from people you follow.",home:"Home",search:"Search",alerts:"Notifications",messages:"Messages",settings:"Settings",videos:"Videos",publish:"Publish",communityNote:"Share a moment with your circle",loading:"Loading...",discover:"Discover people",messageHint:"Enter the email address of the person you want to message.",send:"Send",displayName:"Display name",bio:"Bio",save:"Save",like:"Like",comment:"Comment",follow:"Follow",unfollow:"Unfollow",noPosts:"No posts yet.",postPlaceholder:"What would you like to share?",photo:"Photo",video:"Video",document:"Document",videoHelp:"Watch published videos and control seeking.",myProfile:"My profile",achievements:"Weekly achievements",privacy:"Privacy and security",earnings:"Earnings",editProfile:"Edit profile",profileHint:"Update your name, bio and photo.",changePhoto:"Change profile photo",privacyInfo:"You can change your password here. Advanced blocking requires additional setup.",newPassword:"New password",changePassword:"Change password",earningsInfo:"The earnings section is being prepared. Payouts through Moroccan banks or PayPal require a payment provider and verification agreements.",notActive:"Not active yet",back:"Back",posts:"Posts",footer:"Connect with respect and care",weeklyPosts:"Posts this week",weeklyLikes:"Likes received",followers:"Followers",following:"Following",share:"Share",viewProfile:"View profile",noVideos:"No videos published yet.",uploading:"Uploading file...",fileTooLarge:"File is too large. Limit is 50 MB.",selectFile:"Selected file",noMessages:"No messages yet.",profileSaved:"Profile saved",passwordChanged:"Password changed"}
   };
   let lang=localStorage.getItem("connectes_lang")||"ar";
-  let supabase=null,user=null,authMode="signin",profile=null,selectedMedia=null,currentPublicProfile=null,liveChannel=null,currentConversationId=null;
+  let supabase=null,user=null,authMode="signin",profile=null,selectedMedia=null,currentPublicProfile=null,liveChannel=null,currentConversationId=null,isAdmin=false;
   const BUCKET="connectes-media";
   const tr=k=>(translations[lang]||translations.ar)[k]||k;
   const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -66,26 +66,46 @@
     if(kind==="video")return`<video class="post-media" src="${esc(url)}" controls playsinline preload="metadata"></video>`;
     return`<p><a href="${esc(url)}" target="_blank" rel="noopener" class="quiet">${esc(String(path).split("/").pop()||tr("document"))}</a></p>`;
   }
+  async function refreshAdminStatus(){
+    if(!user){isAdmin=false;return;}
+    const {data,error}=await supabase.rpc("is_connectes_admin");
+    isAdmin=!error&&data===true;
+    if(error)console.warn("Admin status:",error.message);
+  }
+  async function hidePost(postId){
+    const {error}=await supabase.from("hidden_posts").insert({user_id:user.id,post_id:postId});
+    if(error){if(error.code==="23505")return toast("المنشور مخفي بالفعل");return toast("تعذر إخفاء المنشور: "+error.message);}
+    toast("تم إخفاء المنشور من صفحتك فقط");await loadFeed();
+  }
   async function loadFeed(targetId="feed",ownerId=null){
     const feed=$(targetId);if(!feed)return;feed.innerHTML=`<p class="muted">${tr("loading")}</p>`;
     let query=supabase.from("posts").select("id,owner_id,body,photo_url,created_at").order("created_at",{ascending:false}).limit(50);
     if(ownerId)query=query.eq("owner_id",ownerId);
     const {data,error}=await query;if(error){feed.innerHTML=`<p class="muted">تعذر تحميل المنشورات: ${esc(error.message)}</p>`;return;}
-    if(!data?.length){feed.innerHTML=`<div class="card muted">${tr("noPosts")}</div>`;return;}
-    const ids=[...new Set(data.map(p=>p.owner_id))];
+    let rows=data||[];
+    if(targetId==="feed"&&rows.length){
+      const {data:hiddenRows,error:hiddenError}=await supabase.from("hidden_posts").select("post_id").eq("user_id",user.id);
+      if(!hiddenError){const hiddenIds=new Set((hiddenRows||[]).map(x=>x.post_id));rows=rows.filter(p=>!hiddenIds.has(p.id));}
+      else console.warn("Hidden posts:",hiddenError.message);
+    }
+    if(!rows.length){feed.innerHTML=`<div class="card muted">${tr("noPosts")}</div>`;return;}
+    const ids=[...new Set(rows.map(p=>p.owner_id))];
     const [{data:profiles},{data:likes},{data:comments}]=await Promise.all([
       supabase.from("profiles").select("id,display_name,avatar_url").in("id",ids),
-      supabase.from("likes").select("post_id,owner_id").in("post_id",data.map(p=>p.id)),
-      supabase.from("comments").select("post_id").in("post_id",data.map(p=>p.id))
+      supabase.from("likes").select("post_id,owner_id").in("post_id",rows.map(p=>p.id)),
+      supabase.from("comments").select("post_id").in("post_id",rows.map(p=>p.id))
     ]);
     const pmap=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));const lmap={},cmap={};
     (likes||[]).forEach(x=>{lmap[x.post_id]=(lmap[x.post_id]||0)+1;});(comments||[]).forEach(x=>{cmap[x.post_id]=(cmap[x.post_id]||0)+1;});
     feed.innerHTML="";
-    for(const p of data){
+    for(const p of rows){
       const author=pmap[p.owner_id]||{};const liked=(likes||[]).some(x=>x.post_id===p.id&&x.owner_id===user.id);
       const article=document.createElement("article");article.className="post";article.id=`post-${p.id}`;
       const media=await mediaMarkup(p.photo_url);const authorAvatar=author.avatar_url?(await resolveMedia(author.avatar_url)||avatarUrl(null)):avatarUrl(null);
-      article.innerHTML=`<div class="post-head"><div class="post-author-wrap"><img class="post-author-avatar" src="${esc(authorAvatar)}" alt=""><div class="post-author" data-profile="${p.owner_id}">${esc(author.display_name||"Connectés")}</div></div><div class="post-date">${p.created_at?new Date(p.created_at).toLocaleString():""}</div></div><div class="post-body">${esc(p.body||"")}</div>${media}<div class="post-actions"><button class="${liked?"liked":""}" data-like="${p.id}">${liked?"♥":"♡"} ${tr("like")} · <b>${lmap[p.id]||0}</b></button><button data-share="${p.id}" data-share-body="${esc(p.body||"")}" data-share-media="${esc(p.photo_url||"")}">↗ ${tr("share")}</button>${p.owner_id===user.id?`<button data-edit-post="${p.id}" data-body="${esc(p.body||"")}">تعديل</button><button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}">حذف</button>`:`<button data-message-author="${p.owner_id}">✉ ${tr("messages")}</button>`}<span class="muted">${tr("comment")} · ${cmap[p.id]||0}</span></div><div class="comments" id="comments-${p.id}"></div><form class="inline-form comment-form" data-post="${p.id}"><input name="body" maxlength="1000" placeholder="${tr("comment")}..." required><button class="quiet" type="submit">${tr("comment")}</button></form>`;
+      const own=p.owner_id===user.id;
+      const adminDelete=isAdmin&&!own?`<button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}" data-admin-delete="1">حذف للجميع · مسؤول</button>`:"";
+      const hideButton=targetId==="feed"&&!own?`<button data-hide-post="${p.id}">إخفاء من صفحتي</button>`:"";
+      article.innerHTML=`<div class="post-head"><div class="post-author-wrap"><img class="post-author-avatar" src="${esc(authorAvatar)}" alt=""><div class="post-author" data-profile="${p.owner_id}">${esc(author.display_name||"Connectés")}</div></div><div class="post-date">${p.created_at?new Date(p.created_at).toLocaleString():""}</div></div><div class="post-body">${esc(p.body||"")}</div>${media}<div class="post-actions"><button class="${liked?"liked":""}" data-like="${p.id}">${liked?"♥":"♡"} ${tr("like")} · <b>${lmap[p.id]||0}</b></button><button data-share="${p.id}" data-share-body="${esc(p.body||"")}" data-share-media="${esc(p.photo_url||"")}">↗ ${tr("share")}</button>${own?`<button data-edit-post="${p.id}" data-body="${esc(p.body||"")}">تعديل</button><button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}">حذف</button>`:`<button data-message-author="${p.owner_id}">✉ ${tr("messages")}</button>`}${hideButton}${adminDelete}<span class="muted">${tr("comment")} · ${cmap[p.id]||0}</span></div><div class="comments" id="comments-${p.id}"></div><form class="inline-form comment-form" data-post="${p.id}"><input name="body" maxlength="1000" placeholder="${tr("comment")}..." required><button class="quiet" type="submit">${tr("comment")}</button></form>`;
       feed.appendChild(article);loadComments(p.id);
     }
   }
@@ -182,7 +202,7 @@
     if(error){box.textContent=error.message;return;}
     const videos=(data||[]).filter(p=>mediaKind(p.photo_url)==="video");if(!videos.length){box.innerHTML=`<p class="muted">${tr("noVideos")}</p>`;return;}
     const ids=[...new Set(videos.map(p=>p.owner_id))];const {data:profiles}=await supabase.from("profiles").select("id,display_name,avatar_url").in("id",ids);const pmap=Object.fromEntries((profiles||[]).map(x=>[x.id,x]));box.innerHTML="";
-    for(const p of videos){const url=await resolveMedia(p.photo_url);if(!url)continue;const author=pmap[p.owner_id]||{};const av=author.avatar_url?(await resolveMedia(author.avatar_url)||avatarUrl(null)):avatarUrl(null);const card=document.createElement("div");card.className="video-card";card.innerHTML=`<div class="post-author-wrap"><img class="post-author-avatar" src="${esc(av)}" alt=""><b class="post-author" data-profile="${p.owner_id}">${esc(author.display_name||"Connectés")}</b><small class="post-date">${p.created_at?new Date(p.created_at).toLocaleString():""}</small></div><p>${esc(p.body||"")}</p><video class="post-media" src="${esc(url)}" controls playsinline preload="metadata"></video><div class="video-controls"><button data-seek="-10">↶ 10s</button><button data-seek="10">10s ↷</button><button data-fullscreen>⛶ ملء الشاشة</button><button data-share="${p.id}" data-share-body="${esc(p.body||"")}" data-share-media="${esc(p.photo_url||"")}">↗ ${tr("share")}</button>${p.owner_id===user.id?`<button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}">حذف الفيديو</button>`:""}</div>`;box.appendChild(card);}
+    for(const p of videos){const url=await resolveMedia(p.photo_url);if(!url)continue;const author=pmap[p.owner_id]||{};const av=author.avatar_url?(await resolveMedia(author.avatar_url)||avatarUrl(null)):avatarUrl(null);const card=document.createElement("div");card.className="video-card";card.innerHTML=`<div class="post-author-wrap"><img class="post-author-avatar" src="${esc(av)}" alt=""><b class="post-author" data-profile="${p.owner_id}">${esc(author.display_name||"Connectés")}</b><small class="post-date">${p.created_at?new Date(p.created_at).toLocaleString():""}</small></div><p>${esc(p.body||"")}</p><video class="post-media" src="${esc(url)}" controls playsinline preload="metadata"></video><div class="video-controls"><button data-seek="-10">↶ 10s</button><button data-seek="10">10s ↷</button><button data-fullscreen>⛶ ملء الشاشة</button><button data-share="${p.id}" data-share-body="${esc(p.body||"")}" data-share-media="${esc(p.photo_url||"")}">↗ ${tr("share")}</button>${p.owner_id===user.id?`<button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}">حذف الفيديو</button>`:""}${isAdmin&&p.owner_id!==user.id?`<button data-delete-post="${p.id}" data-media="${esc(p.photo_url||"")}" data-admin-delete="1">حذف للجميع · مسؤول</button>`:""}</div>`;box.appendChild(card);}
   }
   async function loadMyStats(){
     if(!user)return;const [{count:followers},{count:following}]=await Promise.all([
@@ -211,8 +231,8 @@
   async function init(){
     applyLanguage();if(!cfg.supabaseUrl||!cfg.supabaseKey||!window.supabase){$("authMessage").textContent="إعداد الاتصال بقاعدة البيانات غير مكتمل.";return;}
     supabase=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseKey);
-    const {data:{session}}=await supabase.auth.getSession();if(session){user=session.user;await ensureProfile();showApp();if(location.hash.includes("type=recovery")){switchView("settings");switchSettingsPanel("privacyPanel");$("securityMessage").textContent="أدخل كلمة المرور الجديدة لإكمال الاستعادة.";}}else showAuth();
-    supabase.auth.onAuthStateChange(async(_event,session)=>{user=session?.user||null;if(user){await ensureProfile();showApp();}else showAuth();});
+    const {data:{session}}=await supabase.auth.getSession();if(session){user=session.user;await ensureProfile();await refreshAdminStatus();showApp();if(location.hash.includes("type=recovery")){switchView("settings");switchSettingsPanel("privacyPanel");$("securityMessage").textContent="أدخل كلمة المرور الجديدة لإكمال الاستعادة.";}}else showAuth();
+    supabase.auth.onAuthStateChange(async(_event,session)=>{user=session?.user||null;if(user){await ensureProfile();await refreshAdminStatus();showApp();}else{isAdmin=false;showAuth();}});
   }
   $("language").addEventListener("change",e=>{lang=e.target.value;localStorage.setItem("connectes_lang",lang);applyLanguage();});
   $("showSignIn").addEventListener("click",()=>setAuthMode("signin"));$("showSignUp").addEventListener("click",()=>setAuthMode("signup"));
@@ -233,7 +253,7 @@
         return;
       }
       if(authMode==="signup"&&!result.data.session){message.textContent="تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده ثم سجّل الدخول.";}
-      else{user=result.data.user;await ensureProfile();showApp();}
+      else{user=result.data.user;await ensureProfile();await refreshAdminStatus();showApp();}
     }catch(err){message.textContent="تعذر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت وحاول مجدداً.";console.error(err);}
     finally{button.disabled=false;button.textContent=tr(authMode==="signin"?"signIn":"signUp");}
   });
@@ -256,7 +276,8 @@
   $("backFromProfile").addEventListener("click",()=>switchView("search"));
   $("changePassword").addEventListener("click",async()=>{const pw=$("newPassword").value;if(pw.length<6){$("securityMessage").textContent="اكتب كلمة مرور من 6 أحرف على الأقل.";return;}const {error}=await supabase.auth.updateUser({password:pw});$("securityMessage").textContent=error?error.message:tr("passwordChanged");if(!error)$("newPassword").value="";});
   document.addEventListener("click",async e=>{
-    const del=e.target.closest('[data-delete-post]');if(del){if(!confirm('حذف هذا المنشور نهائياً؟'))return;const postId=del.dataset.deletePost,media=del.dataset.media;const {error}=await supabase.from('posts').delete().eq('id',postId).eq('owner_id',user.id);if(error)return toast(error.message);if(media&&media.startsWith(user.id+'/')){const {error:storageError}=await supabase.storage.from(BUCKET).remove([media]);if(storageError)console.warn(storageError.message);}if(del.closest('#videoFeed'))await loadVideos();else await loadFeed(del.closest('#myProfilePosts')?'myProfilePosts':'feed',del.closest('#myProfilePosts')?user.id:null);toast('تم حذف المنشور');return;}
+    const hide=e.target.closest('[data-hide-post]');if(hide){if(!confirm('سيتم إخفاء المنشور من صفحتك فقط، ولن يُحذف من صفحة صاحبه. متابعة؟'))return;await hidePost(hide.dataset.hidePost);return;}
+    const del=e.target.closest('[data-delete-post]');if(del){const adminDelete=del.dataset.adminDelete==="1";if(adminDelete&&!isAdmin)return toast('ليست لديك صلاحية المسؤول');if(!confirm(adminDelete?'حذف هذا المنشور نهائياً من الجميع؟':'حذف منشورك نهائياً؟'))return;const postId=del.dataset.deletePost,media=del.dataset.media;const {error}=await supabase.from('posts').delete().eq('id',postId);if(error)return toast(error.message);if(media&&!/^https?:\\/\\//i.test(media)){const {error:storageError}=await supabase.storage.from(BUCKET).remove([media]);if(storageError)console.warn('تعذر حذف الملف المرفق:',storageError.message);}if(del.closest('#videoFeed'))await loadVideos();else await loadFeed(del.closest('#myProfilePosts')?'myProfilePosts':'feed',del.closest('#myProfilePosts')?user.id:null);toast('تم حذف المنشور نهائياً');return;}
     const delMessage=e.target.closest('[data-delete-message]');if(delMessage){if(!confirm('سيتم حذف هذه الرسالة من المحادثة للطرفين. هل تريد المتابعة؟'))return;const {error}=await supabase.from('private_messages').delete().eq('id',delMessage.dataset.deleteMessage);if(error)return toast(error.message);await loadMessages();toast('تم حذف الرسالة');return;}
     const delComment=e.target.closest('[data-delete-comment]');if(delComment){const {error}=await supabase.from('comments').delete().eq('id',delComment.dataset.deleteComment).eq('owner_id',user.id);if(error)return toast(error.message);const wrap=delComment.closest('.comments');const postId=wrap?.id?.replace('comments-','');if(postId)await loadComments(postId);return;}
     const delNotification=e.target.closest('[data-delete-notification]');if(delNotification){const {error}=await supabase.from('notifications').delete().eq('id',delNotification.dataset.deleteNotification).eq('owner_id',user.id);if(error)return toast(error.message);await loadAlerts();await loadAlertBadge();return;}
