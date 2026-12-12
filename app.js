@@ -297,7 +297,32 @@
     const like=e.target.closest("[data-like]");if(like){const postId=like.dataset.like;const {data:old,error:readErr}=await supabase.from("likes").select("owner_id").eq("owner_id",user.id).eq("post_id",postId).maybeSingle();if(readErr)return toast(readErr.message);let result;if(old)result=await supabase.from("likes").delete().eq("owner_id",user.id).eq("post_id",postId);else result=await supabase.from("likes").insert({owner_id:user.id,post_id:postId});if(result.error)return toast(result.error.message);await loadFeed(like.closest("#publicPosts")?"publicPosts":"feed",like.closest("#publicPosts")?currentPublicProfile:null);return;}
     const follow=e.target.closest("[data-follow]");if(follow){await toggleFollow(follow.dataset.follow,follow);return;}
     const person=e.target.closest("[data-profile]");if(person){await loadPublicProfile(person.dataset.profile);return;}
-    const share=e.target.closest("[data-share]");if(share){const postId=share.dataset.share,body=share.dataset.shareBody||"",mediaPath=share.dataset.shareMedia||"";const mediaUrl=mediaPath?await resolveMedia(mediaPath):"";const isPublicWeb=location.protocol==="https:"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname);const postUrl=isPublicWeb?location.origin+location.pathname+"#post-"+postId:"";const shareText=["Connectés",body,mediaUrl,postUrl].filter(Boolean).join("\n\n");try{if(window.ConnectesShare?.share){await window.ConnectesShare.share({title:"Connectés",text:shareText,dialogTitle:"مشاركة عبر"});}else if(navigator.share){await navigator.share({title:"Connectés",text:shareText,...(postUrl?{url:postUrl}:{})});}else{window.open("https://wa.me/?text="+encodeURIComponent(shareText),"_blank","noopener");}}catch(err){if(err?.name!=="AbortError")toast("تعذرت المشاركة. تحقق من الاتصال وحاول مجدداً.");}return;}
+    const share=e.target.closest("[data-share]");if(share){
+      const postId=share.dataset.share,body=share.dataset.shareBody||"",mediaPath=share.dataset.shareMedia||"";
+      let mediaUrl="";
+      if(mediaPath&&!/^https?:\/\//i.test(mediaPath)){
+        const {data,error}=await supabase.storage.from(BUCKET).createSignedUrl(mediaPath,604800);
+        if(!error)mediaUrl=data?.signedUrl||"";
+      }else if(mediaPath)mediaUrl=mediaPath;
+      const isPublicWeb=location.protocol==="https:"&&!/^(localhost|127\.0\.0\.1)$/i.test(location.hostname);
+      const postUrl=isPublicWeb?location.origin+location.pathname+"#post-"+postId:"";
+      const shareText=["Connectés",body,mediaUrl,postUrl].filter(Boolean).join("\n\n");
+      try{
+        if(mediaUrl&&navigator.share&&navigator.canShare&&typeof File!=="undefined"){
+          try{
+            const response=await fetch(mediaUrl);if(!response.ok)throw new Error("تعذر تنزيل الملف للمشاركة");
+            const blob=await response.blob();
+            const filename=(mediaPath.split("/").pop()||"connectes-media").split("?")[0];
+            const file=new File([blob],filename,{type:blob.type||"application/octet-stream"});
+            if(navigator.canShare({files:[file]})){await navigator.share({title:"Connectés",text:body,files:[file]});return;}
+          }catch(fileError){console.warn("Media attachment share fallback:",fileError);}
+        }
+        if(window.ConnectesShare?.share){await window.ConnectesShare.share({title:"Connectés",text:shareText,url:postUrl||mediaUrl,dialogTitle:"مشاركة عبر"});}
+        else if(navigator.share){await navigator.share({title:"Connectés",text:shareText,...((postUrl||mediaUrl)?{url:postUrl||mediaUrl}:{})});}
+        else{location.href="https://wa.me/?text="+encodeURIComponent(shareText);}
+      }catch(err){if(err?.name!=="AbortError")toast("تعذرت المشاركة. تحقق من الاتصال وحاول مجدداً.");}
+      return;
+    }
     const message=e.target.closest("[data-message-author]");if(message){currentConversationId=message.dataset.messageAuthor;$("recipientEmail").value="";switchView("messages");await loadMessages();$("messageBody").focus();return;}
     const seek=e.target.closest("[data-seek]");if(seek){const v=seek.closest(".video-card")?.querySelector("video");if(v)v.currentTime=Math.max(0,Math.min(v.duration||Infinity,v.currentTime+Number(seek.dataset.seek)));return;}
     const full=e.target.closest("[data-fullscreen]");if(full){const v=full.closest(".video-card")?.querySelector("video");if(v?.requestFullscreen)await v.requestFullscreen();return;}
