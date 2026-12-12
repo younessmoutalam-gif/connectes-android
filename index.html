@@ -76,9 +76,9 @@
           <textarea id="postBody" rows="3" maxlength="2000" placeholder="ما الذي تود مشاركته؟"></textarea>
           <div class="upload-row">
             <label class="upload-choice" for="imageFile"><span class="upload-icon">▧</span><span data-i18n="photo">صورة</span></label>
-            <input id="imageFile" type="file" accept="image/*" hidden>
+            <input id="imageFile" type="file" accept="image/*" capture="environment" hidden>
             <label class="upload-choice" for="videoFile"><span class="upload-icon">▶</span><span data-i18n="video">فيديو</span></label>
-            <input id="videoFile" type="file" accept="video/*" hidden>
+            <input id="videoFile" type="file" accept="video/*" capture="environment" hidden>
             <label class="upload-choice" for="documentFile"><span class="upload-icon">▤</span><span data-i18n="document">مستند</span></label>
             <input id="documentFile" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" hidden>
             <span id="selectedFile" class="muted"></span>
