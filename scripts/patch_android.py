@@ -31,7 +31,6 @@ if launcher is None:
     raise SystemExit("Could not find Android launcher activity")
 
 launcher.set(A+"exported", "true")
-launcher.set(A+"grantUriPermissions", "true")
 
 def add_filter(action, mime):
     for filt in launcher.findall("intent-filter"):
