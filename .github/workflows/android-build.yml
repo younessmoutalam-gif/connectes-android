@@ -34,8 +34,20 @@ jobs:
           mkdir -p www
           cp index.html app.js config.js styles.css manifest.webmanifest sw.js icon-192.png icon-512.png icon.svg www/
 
+      - name: Prepare Android launcher icon
+        run: |
+          mkdir -p assets
+          cp icon-512.png assets/icon-only.png
+          npm install --no-save @capacitor/assets
+
       - name: Add Android platform
         run: npx cap add android
+
+      - name: Generate Android launcher icons
+        run: npx capacitor-assets generate --android
+
+      - name: Patch Android camera and share target
+        run: python3 scripts/patch_android.py
 
       - name: Sync Android
         run: npx cap sync android
