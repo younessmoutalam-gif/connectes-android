@@ -279,11 +279,12 @@
     }catch(err){message.textContent="تعذر إرسال رسالة الاستعادة. تحقق من الاتصال وحاول مجدداً.";}
     finally{button.disabled=false;}
   });
-  $("settingsLogout").addEventListener("click",logout);$("publishPost").addEventListener("click",publishPost);$("saveProfile").addEventListener("click",saveProfile);$("messageForm").addEventListener("submit",sendMessage);
+  $("settingsLogout").addEventListener("click",logout);$("editMyProfile").addEventListener("click",()=>{switchView("settings");switchSettingsPanel("profilePanel");$("displayName").focus();});$("publishPost").addEventListener("click",publishPost);$("saveProfile").addEventListener("click",saveProfile);$("messageForm").addEventListener("submit",sendMessage);
   $("imageFile").addEventListener("change",e=>chooseMedia(e.target.files[0]));$("videoFile").addEventListener("change",e=>chooseMedia(e.target.files[0]));$("documentFile").addEventListener("change",e=>chooseMedia(e.target.files[0]));$("avatarFile").addEventListener("change",e=>uploadAvatar(e.target.files[0]));
   $("recipientEmail").addEventListener("input",()=>{currentConversationId=null;});
   $("searchInput").addEventListener("input",()=>{clearTimeout(window._searchTimer);window._searchTimer=setTimeout(searchPeople,350);});
   document.querySelectorAll(".navbtn").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="alerts"&&"Notification"in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});switchView(b.dataset.view);}));
+  $("quickCreate").addEventListener("click",()=>{switchView("home");$("postBody").focus();$("imageFile").click();});
   document.querySelectorAll(".settings-tab").forEach(b=>b.addEventListener("click",()=>switchSettingsPanel(b.dataset.settings)));
   $("backFromProfile").addEventListener("click",()=>switchView("search"));
   $("changePassword").addEventListener("click",async()=>{const pw=$("newPassword").value;if(pw.length<6){$("securityMessage").textContent="اكتب كلمة مرور من 6 أحرف على الأقل.";return;}const {error}=await supabase.auth.updateUser({password:pw});$("securityMessage").textContent=error?error.message:tr("passwordChanged");if(!error)$("newPassword").value="";});
