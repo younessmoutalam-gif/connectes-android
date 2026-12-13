@@ -60,7 +60,8 @@
         <button class="navbtn" data-view="messages" aria-label="الرسائل" title="الرسائل">
           <svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.8 9.8 0 0 1-4-.8L3 21l1.7-4.3A8.1 8.1 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg><span data-i18n="messages">الرسائل</span>
         </button>
-        <button class="navbtn" data-view="videos" aria-label="الفيديوهات" title="الفيديوهات">
+<button class="navbtn create-nav" type="button" id="quickCreate" aria-label="نشر صورة أو فيديو" title="نشر"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>نشر</span></button>
+                <button class="navbtn" data-view="videos" aria-label="الفيديوهات" title="الفيديوهات">
           <svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg><span data-i18n="videos">الفيديوهات</span>
         </button>
         <button class="navbtn" data-view="settings" aria-label="الإعدادات" title="الإعدادات">
@@ -123,8 +124,7 @@
             <button class="settings-tab active" data-settings="profilePanel" data-i18n="myProfile">ملفي الشخصي</button>
             <button class="settings-tab" data-settings="achievementsPanel" data-i18n="achievements">إنجازاتي الأسبوعية</button>
             <button class="settings-tab" data-settings="privacyPanel" data-i18n="privacy">الخصوصية والأمان</button>
-            <button class="settings-tab" data-settings="earningsPanel" data-i18n="earnings">الأرباح</button>
-          </div>
+            </div>
           <section id="profilePanel" class="settings-panel">
             <div class="profile-edit-head"><img id="profileAvatar" class="profile-avatar" alt="صورتك الشخصية"><div><strong data-i18n="editProfile">تعديل الملف الشخصي</strong><p class="muted" data-i18n="profileHint">حدّث اسمك ونبذتك وصورتك.</p></div></div>
             <label data-i18n="displayName">الاسم الظاهر</label><input id="displayName" maxlength="60">
@@ -144,11 +144,6 @@
             <p class="muted" data-i18n="privacyInfo">يمكنك التحكم في بيانات ملفك من هنا. خيارات الحظر وتغيير كلمة المرور تحتاج إلى إعدادات إضافية.</p>
             <label data-i18n="newPassword">كلمة مرور جديدة</label><input id="newPassword" type="password" minlength="6" autocomplete="new-password">
             <button id="changePassword" class="quiet" data-i18n="changePassword">تغيير كلمة المرور</button><p id="securityMessage" class="message"></p>
-          </section>
-          <section id="earningsPanel" class="settings-panel hidden">
-            <h3 data-i18n="earnings">الأرباح واستلام الأموال</h3>
-            <p class="muted" data-i18n="earningsInfo">قسم الأرباح قيد التجهيز. استقبال الأموال عبر البنوك المغربية أو PayPal يتطلب مزود دفع واتفاقيات تحقق قبل تفعيله.</p>
-            <span class="status-pill" data-i18n="notActive">غير مفعّل حالياً</span>
           </section>
           <button id="settingsLogout" class="danger logout-settings" data-i18n="logout">تسجيل الخروج</button>
         </div>
