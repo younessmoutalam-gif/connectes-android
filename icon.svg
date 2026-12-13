@@ -1,10 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0646c9"/><stop offset=".55" stop-color="#087eff"/><stop offset="1" stop-color="#00145d"/></linearGradient><linearGradient id="c" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c5e5ff"/></linearGradient><filter id="glow"><feGaussianBlur stdDeviation="7"/></filter></defs>
-<rect width="512" height="512" rx="76" fill="url(#bg)"/>
-<g fill="none" stroke="#4ccfff" opacity=".8" stroke-width="3"><path d="M64 188 130 72 256 38 382 72 448 188 448 320 382 438 256 474 130 438 64 320Z"/><path d="M64 188 256 256 448 188M130 72 256 256 382 72M64 320 256 256 448 320M130 438 256 256 382 438"/></g>
-<g fill="#fff"><circle cx="64" cy="188" r="9"/><circle cx="130" cy="72" r="9"/><circle cx="256" cy="38" r="9"/><circle cx="382" cy="72" r="9"/><circle cx="448" cy="188" r="9"/><circle cx="448" cy="320" r="9"/><circle cx="382" cy="438" r="9"/><circle cx="256" cy="474" r="9"/><circle cx="130" cy="438" r="9"/><circle cx="64" cy="320" r="9"/></g>
-<path d="M375 116 A155 155 0 1 0 375 396 L319 340 A76 76 0 1 1 319 172Z" fill="#001b70" opacity=".45" transform="translate(0 10)" filter="url(#glow)"/>
-<path d="M375 116 A155 155 0 1 0 375 396 L319 340 A76 76 0 1 1 319 172Z" fill="url(#c)" stroke="#fff" stroke-width="5"/>
-<g fill="#fff"><circle cx="256" cy="232" r="25"/><path d="M211 309q4-44 45-44t45 44v27h-90z"/><circle cx="181" cy="246" r="19"/><path d="M148 310q3-34 33-34 19 0 30 18l-5 42h-58z"/><circle cx="331" cy="246" r="19"/><path d="M301 294q11-18 30-18 30 0 33 34v26h-58z"/></g>
-<path d="M58 327 Q256 430 454 270" fill="none" stroke="#42d4ff" stroke-width="15" stroke-linecap="round"/>
-<text x="256" y="468" text-anchor="middle" font-family="Arial,sans-serif" font-size="48" font-weight="800" fill="#fff">Connectés</text></svg>
+<defs>
+ <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08baff"/><stop offset=".48" stop-color="#0755ed"/><stop offset="1" stop-color="#001b8a"/></linearGradient>
+ <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00d6ff"/><stop offset=".48" stop-color="#087bff"/><stop offset="1" stop-color="#071fbd"/></linearGradient>
+ <linearGradient id="blackC" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#050505"/><stop offset=".58" stop-color="#171717"/><stop offset="1" stop-color="#000"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<rect width="512" height="512" rx="54" fill="url(#frame)"/>
+<rect x="9" y="9" width="494" height="494" rx="46" fill="#fff" stroke="#64d8ff" stroke-width="5"/>
+<path d="M72 286 C108 164 203 71 333 53 C407 43 457 78 467 126 C479 184 432 244 354 283 C422 239 445 190 424 147 C400 99 344 96 289 118 C212 148 157 215 123 295 C97 359 128 392 184 395 C121 420 55 370 72 286Z" fill="url(#orbit)"/>
+<path d="M96 293 C154 173 231 110 323 103 C366 100 399 116 418 140 C389 121 350 122 313 139 C241 171 188 230 151 308 C127 358 153 386 197 395 C132 410 77 363 96 293Z" fill="#071d7d" opacity=".8"/>
+<path d="M379 131 C340 95 272 104 216 145 C156 190 115 256 99 320 C80 390 120 429 190 424 C228 421 260 400 289 373 C244 407 199 407 173 386 C143 362 157 321 178 281 C218 206 291 159 350 157 C373 156 392 166 405 182Z" fill="url(#orbit)"/>
+<path d="M385 132 C355 111 314 111 273 129 C215 155 164 207 137 267 C113 319 119 365 149 388 C177 409 222 397 257 370 L300 331 C272 356 239 368 212 360 C178 350 174 320 192 281 C219 222 266 180 311 164 C342 153 369 155 390 170Z" fill="url(#blackC)"/>
+<path d="M382 130 C347 112 310 117 278 132 C314 118 352 124 378 146 C398 163 406 188 399 212 C416 179 407 148 382 130Z" fill="#090909"/>
+<path d="M84 333 C78 390 126 418 188 404" fill="none" stroke="#04baff" stroke-width="10" stroke-linecap="round"/>
+<ellipse cx="260" cy="425" rx="170" ry="9" fill="#087bff" opacity=".22" filter="url(#shadow)"/>
+<text x="256" y="465" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="900" letter-spacing="-2" fill="#050505">Connectés</text>
+<path d="M72 481 H198 L216 468 H296 L314 481 H440" fill="none" stroke="url(#orbit)" stroke-width="6"/>
+<path d="M221 468 L202 492 H225 L244 468 M259 468 L240 492 H263 L282 468" fill="#0755ed"/>
+</svg>
