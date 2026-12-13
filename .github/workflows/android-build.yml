@@ -37,6 +37,32 @@ jobs:
         run: npx cap add android
       - name: Generate Android launcher icons
         run: npx capacitor-assets generate --android
+      - name: Force-refresh all Android launcher icon resources
+        run: |
+          node <<'NODE'
+          const sharp = require('sharp');
+          const fs = require('fs');
+          const path = require('path');
+          const sizes = { mdpi:48, hdpi:72, xhdpi:96, xxhdpi:144, xxxhdpi:192 };
+          (async () => {
+            for (const [density, size] of Object.entries(sizes)) {
+              const dir = path.join('android/app/src/main/res', 'mipmap-' + density);
+              fs.mkdirSync(dir, {recursive:true});
+              await sharp('icon.svg').resize(size, size, {fit:'contain'}).png().toFile(path.join(dir,'ic_launcher.png'));
+              await sharp('icon.svg').resize(size, size, {fit:'contain'}).png().toFile(path.join(dir,'ic_launcher_round.png'));
+            }
+            const res = 'android/app/src/main/res';
+            fs.mkdirSync(path.join(res,'drawable'), {recursive:true});
+            fs.mkdirSync(path.join(res,'values'), {recursive:true});
+            fs.mkdirSync(path.join(res,'mipmap-anydpi-v26'), {recursive:true});
+            await sharp('icon.svg').resize(432,432,{fit:'contain'}).png().toFile(path.join(res,'drawable','ic_launcher_foreground.png'));
+            fs.writeFileSync(path.join(res,'values','ic_launcher_background.xml'), '<resources><color name="ic_launcher_background">#FFFFFF</color></resources>');
+            const adaptive = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@drawable/ic_launcher_foreground"/></adaptive-icon>';
+            fs.writeFileSync(path.join(res,'mipmap-anydpi-v26','ic_launcher.xml'), adaptive);
+            fs.writeFileSync(path.join(res,'mipmap-anydpi-v26','ic_launcher_round.xml'), adaptive);
+            console.log('Replaced legacy and adaptive Android launcher icons from the current Connectés icon.svg');
+          })().catch(e => { console.error(e); process.exit(1); });
+          NODE
       - name: Patch Android camera and share target
         run: python3 scripts/patch_android.py
       - name: Sync Android
