@@ -284,7 +284,12 @@
   $("recipientEmail").addEventListener("input",()=>{currentConversationId=null;});
   $("searchInput").addEventListener("input",()=>{clearTimeout(window._searchTimer);window._searchTimer=setTimeout(searchPeople,350);});
   document.querySelectorAll(".navbtn[data-view]").forEach(b=>b.addEventListener("click",()=>{if(b.dataset.view==="alerts"&&"Notification"in window&&Notification.permission==="default")Notification.requestPermission().catch(()=>{});switchView(b.dataset.view);}));
-  $("quickCreate").addEventListener("click",()=>{$("quickMediaFile").click();});$("quickMediaFile").addEventListener("change",e=>{const file=e.target.files?.[0];if(file){switchView("home");chooseMedia(file);$("postBody").focus();}});
+  $("quickCreate").addEventListener("click",()=>{$("createMenu").classList.toggle("hidden");});
+  $("createPostOption").addEventListener("click",()=>{$("createMenu").classList.add("hidden");$("quickMediaFile").click();});
+  $("createLiveOption").addEventListener("click",()=>{$("createMenu").classList.add("hidden");switchView("live");});
+  $("liveSetupInfo").addEventListener("click",()=>toast("يلزم ربط مزود بث مباشر قبل بدء بث يشاهده الآخرون."));
+  $("quickMediaFile").addEventListener("change",e=>{const file=e.target.files?.[0];if(file){switchView("home");chooseMedia(file);$("postBody").focus();}e.target.value="";});
+  document.addEventListener("click",e=>{if(!e.target.closest("#createMenu")&&!e.target.closest("#quickCreate"))$("createMenu").classList.add("hidden");});
   document.querySelectorAll(".settings-tab").forEach(b=>b.addEventListener("click",()=>switchSettingsPanel(b.dataset.settings)));
   $("backFromProfile").addEventListener("click",()=>switchView("search"));
   $("changePassword").addEventListener("click",async()=>{const pw=$("newPassword").value;if(pw.length<6){$("securityMessage").textContent="اكتب كلمة مرور من 6 أحرف على الأقل.";return;}const {error}=await supabase.auth.updateUser({password:pw});$("securityMessage").textContent=error?error.message:tr("passwordChanged");if(!error)$("newPassword").value="";});
