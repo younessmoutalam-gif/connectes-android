@@ -43,31 +43,23 @@
     </section>
 
     <section id="appView" class="hidden">
-      <nav class="nav card" aria-label="Main navigation">
-        <button class="navbtn active home-nav" data-view="home" aria-label="الرئيسية" title="الرئيسية">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
-          <span data-i18n="home">الرئيسية</span>
-        </button>
-        <button class="navbtn profile-nav" data-view="myProfile" aria-label="ملفي الشخصي" title="ملفي الشخصي">
-          <img id="navAvatar" class="nav-avatar" alt="صورتك الشخصية"><span data-i18n="myProfile">ملفي الشخصي</span>
-        </button>
-        <button class="navbtn" data-view="search" aria-label="البحث" title="البحث">
-          <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span data-i18n="search">بحث</span>
-        </button>
-        <button class="navbtn alert-nav" data-view="alerts" aria-label="الإشعارات" title="الإشعارات">
-          <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span data-i18n="alerts">الإشعارات</span><i id="alertBadge" class="alert-badge hidden">0</i>
-        </button>
-        <button class="navbtn" data-view="messages" aria-label="الرسائل" title="الرسائل">
-          <svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.8 9.8 0 0 1-4-.8L3 21l1.7-4.3A8.1 8.1 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg><span data-i18n="messages">الرسائل</span>
-        </button>
-<button class="navbtn create-nav" type="button" id="quickCreate" aria-label="نشر صورة أو فيديو" title="نشر"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>نشر</span></button><input id="quickMediaFile" type="file" accept="image/*,video/*" hidden>
-                <button class="navbtn" data-view="videos" aria-label="الفيديوهات" title="الفيديوهات">
-          <svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg><span data-i18n="videos">الفيديوهات</span>
-        </button>
-        <button class="navbtn" data-view="settings" aria-label="الإعدادات" title="الإعدادات">
-          <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.5-2.6 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.7Z" transform="translate(-1 -1)"/></svg><span data-i18n="settings">الإعدادات</span>
-        </button>
+      <nav class="nav top-nav card" aria-label="التنقل العلوي">
+        <button class="navbtn active home-nav" data-view="home" aria-label="الرئيسية" title="الرئيسية"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="home">الرئيسية</span></button>
+        <button class="navbtn" data-view="search" aria-label="البحث" title="البحث"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><span data-i18n="search">بحث</span></button>
+        <button class="navbtn alert-nav" data-view="alerts" aria-label="الإشعارات" title="الإشعارات"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span data-i18n="alerts">الإشعارات</span><i id="alertBadge" class="alert-badge hidden">0</i></button>
+        <button class="navbtn" data-view="messages" aria-label="الرسائل" title="الرسائل"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.8 9.8 0 0 1-4-.8L3 21l1.7-4.3A8.1 8.1 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg><span data-i18n="messages">الرسائل</span></button>
+        <button class="navbtn" data-view="videos" aria-label="الفيديوهات" title="الفيديوهات"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3z"/></svg><span data-i18n="videos">الفيديوهات</span></button>
       </nav>
+      <nav class="nav bottom-nav" aria-label="التنقل السفلي">
+        <button class="navbtn profile-nav" data-view="myProfile" aria-label="ملفي الشخصي" title="ملفي الشخصي"><img id="navAvatar" class="nav-avatar" alt="صورتك الشخصية"><span data-i18n="myProfile">ملفي الشخصي</span></button>
+        <button class="navbtn create-nav" type="button" id="quickCreate" aria-label="إنشاء منشور أو بث مباشر" title="إنشاء"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>+</span></button>
+        <button class="navbtn" data-view="settings" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.5 2.6-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-3l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.5-2.6 1.4-1.1a7 7 0 0 1 0-1.8l-1.4-1.1 1.5-2.6 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8h3l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.5 2.6-1.4 1.1a7 7 0 0 1 0 1.7Z" transform="translate(-1 -1)"/></svg><span data-i18n="settings">الإعدادات</span></button>
+      </nav>
+      <div id="createMenu" class="create-menu hidden" role="menu">
+        <button id="createPostOption" type="button">＋ نشر صورة أو فيديو</button>
+        <button id="createLiveOption" type="button">🔴 فيديو مباشر</button>
+      </div>
+      <input id="quickMediaFile" type="file" accept="image/*,video/*" hidden>
 
       <section id="homeView" class="view">
         <div class="welcome-line">
@@ -113,6 +105,7 @@
         </div>
       </section>
 
+      <section id="liveView" class="view hidden"><div class="card"><h2>🔴 الفيديو المباشر</h2><p class="muted">أُضيف مدخل الفيديو المباشر. لكي يشاهد المتابعون البث من أجهزتهم، يلزم ربط خدمة بث مباشر وإعداد مفاتيحها؛ لن نعرض معاينة الكاميرا على أنها بث منشور.</p><button id="liveSetupInfo" class="quiet" type="button">معلومات البث المباشر</button></div></section>
       <section id="videosView" class="view hidden">
         <div class="card"><h2 data-i18n="videos">الفيديوهات</h2><p class="muted" data-i18n="videoHelp">شاهد الفيديوهات المنشورة وتحكم في التقديم والإرجاع.</p><div id="videoFeed" class="video-feed"></div></div>
       </section>
