@@ -37,7 +37,11 @@ jobs:
         run: npx cap add android
       - name: Generate Android launcher icons
         run: npx capacitor-assets generate --android
-      - name: Force-refresh all Android launcher icon resources
+      - name: Patch Android camera, launcher icon, and share target
+        run: python3 scripts/patch_android.py
+      - name: Sync Android
+        run: npx cap sync android
+      - name: Force-refresh all Android launcher icon resources after sync
         run: |
           node <<'NODE'
           const sharp = require('sharp');
@@ -60,13 +64,9 @@ jobs:
             const adaptive = '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/ic_launcher_background"/><foreground android:drawable="@drawable/ic_launcher_foreground"/></adaptive-icon>';
             fs.writeFileSync(path.join(res,'mipmap-anydpi-v26','ic_launcher.xml'), adaptive);
             fs.writeFileSync(path.join(res,'mipmap-anydpi-v26','ic_launcher_round.xml'), adaptive);
-            console.log('Replaced legacy and adaptive Android launcher icons from the current Connectés icon.svg');
+            console.log('Replaced legacy and adaptive Android launcher icons from the current Connectés icon.svg after Capacitor sync');
           })().catch(e => { console.error(e); process.exit(1); });
           NODE
-      - name: Patch Android camera and share target
-        run: python3 scripts/patch_android.py
-      - name: Sync Android
-        run: npx cap sync android
       - name: Build APK
         run: |
           cd android
