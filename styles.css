@@ -36,6 +36,29 @@ button{font:inherit;border:0;border-radius:12px;padding:10px 15px;cursor:pointer
 .navbtn:nth-child(1) svg{color:#1769e0}.navbtn:nth-child(2) .nav-avatar{box-shadow:0 0 0 2px #8b5cf6}.navbtn:nth-child(3) svg{color:#0d9488}.navbtn:nth-child(4) svg{color:#e59a18}.navbtn:nth-child(5) svg{color:#d9468f}.navbtn:nth-child(6) svg{color:#e05b42}.navbtn:nth-child(7) svg{color:#64748b}
 .navbtn.active:nth-child(3){background:#e8f7f4}.navbtn.active:nth-child(4){background:#fff6e5}.navbtn.active:nth-child(5){background:#fff0f7}.navbtn.active:nth-child(6){background:#fff1ed}.navbtn.active:nth-child(7){background:#f0f2f5}
 
+/* Two-level navigation: core pages above, profile/create/settings below */
+.top-nav{display:flex;position:sticky;top:66px;z-index:10;justify-content:space-around;gap:6px;margin-bottom:16px}
+.top-nav .navbtn{flex:1}
+.bottom-nav{display:flex;justify-content:space-around;gap:8px;margin:12px auto 16px;max-width:460px}
+.bottom-nav .navbtn{flex:1}
+.create-menu{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:30;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 8px 28px #102b5030;display:grid;gap:6px;min-width:210px}
+.create-menu button{background:#f2f6fc;color:var(--blue);text-align:start;font-weight:700}
+.create-menu.hidden{display:none!important}
+#liveView .card{max-width:620px;margin:16px auto}
+@media(max-width:600px){
+  #appView{padding-bottom:86px}
+  .top-nav{position:sticky;top:66px;display:flex;overflow-x:auto;justify-content:space-between;margin:0 -4px 14px;padding:5px 4px;border-radius:12px;white-space:nowrap}
+  .top-nav .navbtn{flex:1 0 auto;min-width:58px;font-size:10px;padding:5px 4px}
+  .top-nav .navbtn svg{width:20px;height:20px}
+  .bottom-nav{position:fixed;left:8px;right:8px;bottom:8px;top:auto;margin:0;max-width:none;padding:7px 10px;display:flex;direction:ltr;justify-content:space-between;align-items:center;gap:8px;background:#fff;box-shadow:0 5px 24px #102b5030;border:1px solid var(--line);border-radius:18px;z-index:20}
+  .bottom-nav .navbtn{direction:rtl;flex:1;min-width:0;min-height:54px;font-size:10px;padding:5px 2px;gap:3px}
+  .bottom-nav .navbtn svg{width:22px;height:22px}
+  .bottom-nav .profile-nav{order:0}
+  .bottom-nav .create-nav{order:1;flex:1.15}
+  .bottom-nav [data-view="settings"]{order:2}
+  .create-nav svg{width:34px;height:34px;padding:5px;border-radius:50%;background:var(--blue);color:#fff!important;stroke-width:2.5}
+  .create-menu{bottom:82px}
+}
 /* Connectés mobile bottom navigation */
 @media(max-width:600px){
   #appView{padding-bottom:86px}
