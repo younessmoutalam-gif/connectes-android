@@ -16,6 +16,11 @@ for permission in ("android.permission.CAMERA",):
 app = root.find("application")
 if app is None:
     raise SystemExit("Android manifest has no application element")
+
+# Explicitly bind both launcher icon variants to the generated Connectes resources.
+app.set(A+"icon", "@mipmap/ic_launcher")
+app.set(A+"roundIcon", "@mipmap/ic_launcher_round")
+
 activities = app.findall("activity")
 launcher = None
 for activity in activities:
@@ -49,4 +54,4 @@ for mime in ("image/*", "video/*"):
     add_filter("android.intent.action.SEND_MULTIPLE", mime)
 
 tree.write(manifest, encoding="utf-8", xml_declaration=True)
-print("Patched Android camera permission and Connectés share-target intent filters.")
+print("Patched Android launcher icon references, camera permission, and share-target filters.")
