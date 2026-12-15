@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -41,19 +42,24 @@ jobs:
         run: python3 scripts/patch_android.py
       - name: Sync Android
         run: npx cap sync android
-      - name: Decode signing key
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      - name: Download the verified signing key
+        uses: actions/download-artifact@v4
+        with:
+          name: Connectes-Signing-Key
+          path: signing-key
+          run-id: 49429291222
+          github-token: ${{ github.token }}
+      - name: Install signing key
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/connectes-release.keystore
+          set -euo pipefail
+          test -s signing-key/connectes-release.keystore
+          cp signing-key/connectes-release.keystore android/connectes-release.keystore
       - name: Validate signing keystore and credentials
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           KEYSTORE_FILE="$GITHUB_WORKSPACE/android/connectes-release.keystore"
-          test -s "$KEYSTORE_FILE"
-          # Verify the store password, alias, and private-key password without printing credentials.
           keytool -importkeystore \
             -srckeystore "$KEYSTORE_FILE" \
             -srcstorepass "$KEYSTORE_PASSWORD" \
