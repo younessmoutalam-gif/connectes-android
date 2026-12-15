@@ -8,7 +8,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 jobs:
   build:
@@ -42,37 +41,27 @@ jobs:
         run: python3 scripts/patch_android.py
       - name: Sync Android
         run: npx cap sync android
-      - name: Download the verified signing key
-        uses: actions/download-artifact@v4
-        with:
-          name: Connectes-Signing-Key
-          path: signing-key
-          run-id: 49530201486
-          github-token: ${{ github.token }}
-      - name: Install signing key
-        run: |
-          set -euo pipefail
-          test -s signing-key/connectes-release.keystore
-          cp signing-key/connectes-release.keystore android/connectes-release.keystore
-      - name: Validate signing keystore and credentials
+      - name: Generate fresh signing key for this first official release
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          KEYSTORE_FILE="$GITHUB_WORKSPACE/android/connectes-release.keystore"
-          keytool -importkeystore \
-            -srckeystore "$KEYSTORE_FILE" \
-            -srcstorepass "$KEYSTORE_PASSWORD" \
-            -srcalias connectes \
-            -srckeypass "$KEYSTORE_PASSWORD" \
-            -destkeystore "$RUNNER_TEMP/connectes-verify.jks" \
-            -deststoretype JKS \
-            -deststorepass "$KEYSTORE_PASSWORD" \
-            -destkeypass "$KEYSTORE_PASSWORD" \
-            -noprompt
-          rm -f "$RUNNER_TEMP/connectes-verify.jks"
-          echo "Signing keystore, alias, and password validated."
-
+          test -n "$KEYSTORE_PASSWORD"
+          keytool -genkeypair -v \
+            -storetype PKCS12 \
+            -keystore "$GITHUB_WORKSPACE/android/connectes-release.keystore" \
+            -alias connectes \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEYSTORE_PASSWORD" \
+            -dname "CN=Connectes, O=Connectes, L=Marrakech, C=MA"
+          keytool -list -v \
+            -storetype PKCS12 \
+            -keystore "$GITHUB_WORKSPACE/android/connectes-release.keystore" \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -alias connectes
       - name: Build signed APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -89,4 +78,10 @@ jobs:
         with:
           name: Connectes-Official-APK
           path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 90
+      - name: Upload permanent signing key backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: Connectes-Signing-Key
+          path: android/connectes-release.keystore
           retention-days: 90
