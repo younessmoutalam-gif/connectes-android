@@ -46,6 +46,27 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > android/connectes-release.keystore
+      - name: Validate signing keystore and credentials
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_FILE="$GITHUB_WORKSPACE/android/connectes-release.keystore"
+          test -s "$KEYSTORE_FILE"
+          # Verify the store password, alias, and private-key password without printing credentials.
+          keytool -importkeystore \
+            -srckeystore "$KEYSTORE_FILE" \
+            -srcstorepass "$KEYSTORE_PASSWORD" \
+            -srcalias connectes \
+            -srckeypass "$KEYSTORE_PASSWORD" \
+            -destkeystore "$RUNNER_TEMP/connectes-verify.jks" \
+            -deststoretype JKS \
+            -deststorepass "$KEYSTORE_PASSWORD" \
+            -destkeypass "$KEYSTORE_PASSWORD" \
+            -noprompt
+          rm -f "$RUNNER_TEMP/connectes-verify.jks"
+          echo "Signing keystore, alias, and password validated."
+
       - name: Build signed APK
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
