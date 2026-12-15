@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   build:
@@ -41,6 +42,19 @@ jobs:
         run: python3 scripts/patch_android.py
       - name: Sync Android
         run: npx cap sync android
+      - name: Download the original Connectes signing key
+        uses: actions/download-artifact@v4
+        with:
+          name: Connectes-Signing-Key
+          path: signing-key
+          run-id: 49562232244
+          github-token: ${{ github.token }}
+      - name: Install the original signing key
+        run: |
+          set -euo pipefail
+          test -s signing-key/connectes-release.keystore
+          mkdir -p android
+          cp signing-key/connectes-release.keystore android/connectes-release.keystore
       - name: Derive an ASCII-compatible signing password
         id: signing
         env:
@@ -51,21 +65,11 @@ jobs:
           SIGNING_PASSWORD="$(printf '%s' "$SOURCE_PASSWORD" | sha256sum | cut -d' ' -f1)"
           echo "::add-mask::$SIGNING_PASSWORD"
           echo "password=$SIGNING_PASSWORD" >> "$GITHUB_OUTPUT"
-      - name: Generate fresh signing key for this first official release
+      - name: Verify the original signing key
         env:
           SIGNING_PASSWORD: ${{ steps.signing.outputs.password }}
         run: |
           set -euo pipefail
-          keytool -genkeypair -v \
-            -storetype PKCS12 \
-            -keystore "$GITHUB_WORKSPACE/android/connectes-release.keystore" \
-            -alias connectes \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -storepass "$SIGNING_PASSWORD" \
-            -keypass "$SIGNING_PASSWORD" \
-            -dname "CN=Connectes, O=Connectes, L=Marrakech, C=MA"
           keytool -list -v \
             -storetype PKCS12 \
             -keystore "$GITHUB_WORKSPACE/android/connectes-release.keystore" \
@@ -88,7 +92,7 @@ jobs:
           name: Connectes-Official-APK
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 90
-      - name: Upload permanent signing key backup
+      - name: Refresh the signing key backup
         uses: actions/upload-artifact@v4
         with:
           name: Connectes-Signing-Key
