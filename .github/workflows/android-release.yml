@@ -41,12 +41,21 @@ jobs:
         run: python3 scripts/patch_android.py
       - name: Sync Android
         run: npx cap sync android
-      - name: Generate fresh signing key for this first official release
+      - name: Derive an ASCII-compatible signing password
+        id: signing
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SOURCE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$KEYSTORE_PASSWORD"
+          test -n "$SOURCE_PASSWORD"
+          SIGNING_PASSWORD="$(printf '%s' "$SOURCE_PASSWORD" | sha256sum | cut -d' ' -f1)"
+          echo "::add-mask::$SIGNING_PASSWORD"
+          echo "password=$SIGNING_PASSWORD" >> "$GITHUB_OUTPUT"
+      - name: Generate fresh signing key for this first official release
+        env:
+          SIGNING_PASSWORD: ${{ steps.signing.outputs.password }}
+        run: |
+          set -euo pipefail
           keytool -genkeypair -v \
             -storetype PKCS12 \
             -keystore "$GITHUB_WORKSPACE/android/connectes-release.keystore" \
@@ -54,25 +63,25 @@ jobs:
             -keyalg RSA \
             -keysize 2048 \
             -validity 10000 \
-            -storepass "$KEYSTORE_PASSWORD" \
-            -keypass "$KEYSTORE_PASSWORD" \
+            -storepass "$SIGNING_PASSWORD" \
+            -keypass "$SIGNING_PASSWORD" \
             -dname "CN=Connectes, O=Connectes, L=Marrakech, C=MA"
           keytool -list -v \
             -storetype PKCS12 \
             -keystore "$GITHUB_WORKSPACE/android/connectes-release.keystore" \
-            -storepass "$KEYSTORE_PASSWORD" \
+            -storepass "$SIGNING_PASSWORD" \
             -alias connectes
       - name: Build signed APK
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_PASSWORD: ${{ steps.signing.outputs.password }}
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease \
             -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/android/connectes-release.keystore" \
-            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.store.password="$SIGNING_PASSWORD" \
             -Pandroid.injected.signing.key.alias=connectes \
-            -Pandroid.injected.signing.key.password="$KEYSTORE_PASSWORD"
+            -Pandroid.injected.signing.key.password="$SIGNING_PASSWORD"
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
