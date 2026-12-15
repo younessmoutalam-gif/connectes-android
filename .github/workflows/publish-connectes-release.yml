@@ -1,0 +1,45 @@
+name: Publish Connectes APK Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the verified Build 61 APK
+        uses: actions/download-artifact@v4
+        with:
+          name: Connectes-Official-APK
+          path: release-files
+          run-id: 49572771493
+          github-token: ${{ github.token }}
+
+      - name: Verify APK file
+        run: |
+          set -euo pipefail
+          test -s release-files/app-release.apk
+          cp release-files/app-release.apk Connectes-v1.0.0.apk
+          ls -lh Connectes-v1.0.0.apk
+
+      - name: Publish public GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Connectés v1.0.0
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: |
+            **Connectés — النسخة الأولى الرسمية للأندرويد**
+
+            حمّل ملف APK وثبّته على هاتف Android.
+            هذه النسخة مبنية وموقعة بمفتاح المشروع الأصلي.
+            **ملاحظة:** قد يطلب Android تأكيد التثبيت من خارج Google Play.
+          files: Connectes-v1.0.0.apk
